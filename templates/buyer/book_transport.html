@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Book Transport - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-8">
+    <div class="flex items-center gap-3 mb-6">
+        <a href="{{ url_for('buyer.order_detail', order_id=order.id) }}" class="text-gray-500 hover:text-gray-700">← Back</a>
+        <h1 class="text-2xl font-bold text-gray-800">🚛 Book Transport</h1>
+    </div>
+
+    <div class="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+        <div class="font-semibold text-gray-800">Order #{{ order.id }}</div>
+        <div class="text-sm text-gray-600 mt-1">Farmer: {{ farmer.name }} · {{ farmer.city }}, {{ farmer.state }}</div>
+        <div class="text-sm text-gray-600">Amount: ₹{{ order.total_amount }}</div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <h2 class="font-bold text-gray-800 mb-4">Transport Options</h2>
+        <div class="grid grid-cols-3 gap-3 mb-6">
+            {% for type, info in transport_rates.items() %}
+            <label class="cursor-pointer">
+                <input type="radio" name="transport_type_preview" value="{{ type }}" class="hidden peer" {{ 'checked' if loop.first }}>
+                <div class="border-2 rounded-xl p-3 text-center peer-checked:border-green-500 peer-checked:bg-green-50 transition">
+                    <div class="text-2xl mb-1">{{ info.emoji }}</div>
+                    <div class="font-medium text-sm">{{ type.replace('_',' ').title() }}</div>
+                    <div class="text-xs text-gray-500">{{ info.capacity }}</div>
+                    <div class="text-xs text-green-600 font-medium">₹{{ info.rate_per_km }}/km</div>
+                </div>
+            </label>
+            {% endfor %}
+        </div>
+
+        <form method="POST" id="transport-form">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Transport Type *</label>
+                <select name="transport_type" required id="transport-type" onchange="calcCost()"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    {% for type, info in transport_rates.items() %}
+                    <option value="{{ type }}">{{ info.emoji }} {{ type.replace('_',' ').title() }} - {{ info.capacity }} (₹{{ info.rate_per_km }}/km)</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Pickup City *</label>
+                    <input type="text" name="pickup_city" required value="{{ farmer.city or '' }}"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Delivery City *</label>
+                    <input type="text" name="delivery_city" required value="{{ current_user.city or '' }}"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Approximate Distance (km) *</label>
+                <input type="number" name="distance_km" required id="distance-km" value="50" min="1" onchange="calcCost()"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Transporter Name</label>
+                    <input type="text" name="transporter_name" placeholder="e.g. Ramesh Transport"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Transporter Phone</label>
+                    <input type="tel" name="transporter_phone" placeholder="9876543210"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+            </div>
+
+            <!-- Cost Estimate -->
+            <div id="cost-box" class="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-700 font-medium">Estimated Transport Cost:</span>
+                    <span id="cost-display" class="text-2xl font-bold text-green-600">₹600</span>
+                </div>
+                <p class="text-xs text-gray-400 mt-1">Based on distance × rate per km</p>
+            </div>
+
+            <button type="submit" class="w-full gradient-green text-white py-3 rounded-xl font-bold text-lg hover:opacity-90">
+                Book Transport 🚛
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const rates = { 'tempo': 12, 'mini_van': 18, 'truck': 25 };
+function calcCost() {
+    const type = document.getElementById('transport-type').value;
+    const dist = parseFloat(document.getElementById('distance-km').value) || 0;
+    const cost = Math.round(dist * (rates[type] || 15));
+    document.getElementById('cost-display').textContent = '₹' + cost;
+}
+calcCost();
+</script>
+{% endblock %}

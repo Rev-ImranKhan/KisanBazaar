@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Mandi Rates - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">📊 Mandi Rates</h1>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+        <h2 class="font-semibold text-gray-700 mb-3">Add / Update Rate</h2>
+        <form method="POST" class="grid grid-cols-4 gap-3">
+            <input type="text" name="crop_name" required placeholder="Crop (e.g. Tomato)"
+                class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+            <input type="text" name="city" required placeholder="City (e.g. Pune)"
+                class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+            <input type="number" name="rate_per_kg" required step="0.01" placeholder="Rate/kg (₹)"
+                class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+            <button type="submit" class="gradient-green text-white px-4 py-2 rounded-lg font-medium text-sm hover:opacity-90">Update</button>
+        </form>
+        <p class="text-xs text-gray-400 mt-2">💡 Each update is saved to history - 7-day chart shown to buyers on crop detail page</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b">
+                <tr class="text-left text-gray-500">
+                    <th class="px-4 py-3">Crop</th><th class="px-4 py-3">City</th><th class="px-4 py-3">Rate/kg (₹)</th><th class="px-4 py-3">Updated</th><th class="px-4 py-3">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rate in rates %}
+                <tr class="border-b last:border-0 hover:bg-gray-50">
+                    <td class="px-4 py-3 font-medium">{{ rate.crop_name }}</td>
+                    <td class="px-4 py-3 text-gray-600">{{ rate.city }}</td>
+                    <td class="px-4 py-3 font-bold text-green-600">₹{{ rate.rate_per_kg }}</td>
+                    <td class="px-4 py-3 text-gray-400">{{ rate.updated_at.strftime('%d %b %Y') }}</td>
+                    <td class="px-4 py-3">
+                        <form method="POST" action="{{ url_for('admin.delete_mandi_rate', rate_id=rate.id) }}" onsubmit="return confirm('Delete?')">
+                            <button class="text-red-400 hover:text-red-600 text-xs">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center py-8 text-gray-400">No mandi rates added yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

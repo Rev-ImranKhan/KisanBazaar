@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Checkout - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">✅ Checkout</h1>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Left: Form -->
+        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <form method="POST">
+
+                <!-- Delivery Options -->
+                <h2 class="font-bold text-gray-800 mb-4">Delivery Option *</h2>
+                <div class="space-y-3 mb-6">
+
+                    <label class="cursor-pointer flex items-start gap-3 border-2 border-gray-200 rounded-xl p-4 hover:border-green-400 transition has-[:checked]:border-green-500 has-[:checked]:bg-green-50">
+                        <input type="radio" name="delivery_type" value="self_pickup" onchange="toggleAddress()" checked class="mt-1">
+                        <div>
+                            <div class="font-semibold text-gray-800">🏃 Self Pickup</div>
+                            <div class="text-sm text-gray-500">I will collect from farmer directly · Free</div>
+                        </div>
+                    </label>
+
+                    <label class="cursor-pointer flex items-start gap-3 border-2 border-gray-200 rounded-xl p-4 hover:border-green-400 transition has-[:checked]:border-green-500 has-[:checked]:bg-green-50">
+                        <input type="radio" name="delivery_type" value="buyer_transport" onchange="toggleAddress()" class="mt-1">
+                        <div>
+                            <div class="font-semibold text-gray-800">🚛 My Transport</div>
+                            <div class="text-sm text-gray-500">I will send my own vehicle · Free</div>
+                        </div>
+                    </label>
+
+                    <label class="cursor-pointer flex items-start gap-3 border-2 border-gray-200 rounded-xl p-4 hover:border-green-400 transition has-[:checked]:border-green-500 has-[:checked]:bg-green-50">
+                        <input type="radio" name="delivery_type" value="farmer_delivery" onchange="toggleAddress()" class="mt-1">
+                        <div>
+                            <div class="font-semibold text-gray-800">🚜 Farmer Delivery</div>
+                            <div class="text-sm text-gray-500">Farmer will deliver to my address · Extra charges may apply</div>
+                        </div>
+                    </label>
+
+                </div>
+
+                <!-- Self Pickup Info -->
+                <div id="pickup-info" class="mb-6 bg-yellow-50 border border-yellow-200 rounded-xl p-4">
+                    <div class="font-medium text-yellow-800">📍 Pickup Info</div>
+                    <div class="text-sm text-yellow-700 mt-1">Contact farmer after placing order - their city and address will be shown in order details</div>
+                </div>
+
+                <!-- Delivery Address - farmer_delivery pe -->
+                <div id="address-section" class="mb-6 hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Delivery Address *</label>
+                    <textarea name="delivery_address" rows="3" placeholder="Full delivery address - gali, mohalla, city, pincode"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">{{ current_user.address or '' }}</textarea>
+                    <p class="text-xs text-gray-400 mt-1">⚠️  Farmer may accept or reject the delivery request</p>
+                </div>
+
+                <button type="submit" class="w-full gradient-green text-white py-3 rounded-xl font-bold text-lg hover:opacity-90 transition">
+                    Place Order 🎉
+                </button>
+            </form>
+        </div>
+
+        <!-- Right: Order Summary -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 h-fit">
+            <h2 class="font-bold text-gray-800 mb-4">Order Summary</h2>
+            {% for item in cart_items %}
+            <div class="flex justify-between text-sm py-2 border-b last:border-0">
+                <span class="text-gray-700">{{ item.crop.name }} × {{ item.quantity }}</span>
+                <span class="font-medium">₹{{ "%.2f"|format((item.negotiated_price or item.crop.price_per_kg) * item.quantity) }}</span>
+            </div>
+            {% endfor %}
+            <div class="border-t pt-3 flex justify-between font-bold text-lg mt-2">
+                <span>Total</span>
+                <span class="text-green-600">₹{{ "%.2f"|format(total) }}</span>
+            </div>
+            <div class="mt-3 text-xs text-gray-400 text-center">Transport charges will be separate</div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleAddress() {
+    const val = document.querySelector('input[name="delivery_type"]:checked').value;
+    document.getElementById('address-section').classList.toggle('hidden', val !== 'farmer_delivery');
+    document.getElementById('pickup-info').classList.toggle('hidden', val === 'farmer_delivery');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}My Crops - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">My Crops 🌾</h1>
+        <a href="{{ url_for('farmer.add_crop') }}" class="gradient-green text-white px-5 py-2 rounded-xl font-semibold hover:opacity-90">+ Add Crop</a>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {% for crop in crops %}
+        <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100">
+            <div class="h-40 bg-green-50 flex items-center justify-center overflow-hidden">
+                {% if crop.image and crop.image != 'default_crop.png' %}
+                <img src="{{ url_for('static', filename='uploads/crops/' + crop.image) }}" class="w-full h-full object-cover">
+                {% else %}<span class="text-5xl">🌿</span>{% endif %}
+            </div>
+            <div class="p-4">
+                <div class="flex justify-between items-start mb-2">
+                    <h3 class="font-semibold text-gray-800">{{ crop.name }}</h3>
+                    <span class="px-2 py-0.5 rounded-full text-xs {{ 'bg-green-100 text-green-700' if crop.is_active else 'bg-gray-100 text-gray-500' }}">
+                        {{ 'Active' if crop.is_active else 'Inactive' }}
+                    </span>
+                </div>
+                <p class="text-green-600 font-bold">₹{{ crop.price_per_kg }}/{{ crop.unit }}</p>
+                <p class="text-gray-500 text-sm">{{ crop.quantity_available }} {{ crop.unit }} available</p>
+                <div class="flex gap-2 mt-3">
+                    <a href="{{ url_for('farmer.edit_crop', crop_id=crop.id) }}"
+                       class="flex-1 text-center border border-green-500 text-green-600 py-1.5 rounded-lg text-sm font-medium hover:bg-green-50">Edit</a>
+                    <form method="POST" action="{{ url_for('farmer.delete_crop', crop_id=crop.id) }}" class="flex-1" onsubmit="return confirm('Delete?')">
+                        <button type="submit" class="w-full border border-red-400 text-red-500 py-1.5 rounded-lg text-sm font-medium hover:bg-red-50">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-span-3 text-center py-16 text-gray-400">
+            <div class="text-5xl mb-4">🌱</div>
+            <a href="{{ url_for('farmer.add_crop') }}" class="text-green-600 hover:underline">Add your first crop →</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

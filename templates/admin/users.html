@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Users - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">👥 Manage Users</h1>
+    <div class="flex gap-2 mb-6">
+        {% for role in ['all','farmer','buyer','admin'] %}
+        <a href="{{ url_for('admin.users', role=role) }}"
+           class="px-4 py-2 rounded-full text-sm font-medium {{ 'gradient-green text-white' if role_filter==role else 'bg-white text-gray-600 border hover:bg-gray-50' }}">
+            {{ role.title() }}
+        </a>
+        {% endfor %}
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b">
+                <tr class="text-left text-gray-500">
+                    <th class="px-4 py-3">Name</th><th class="px-4 py-3">Email</th><th class="px-4 py-3">Role</th><th class="px-4 py-3">City</th><th class="px-4 py-3">Verified</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr class="border-b last:border-0 hover:bg-gray-50">
+                    <td class="px-4 py-3 font-medium">{{ user.name }}</td>
+                    <td class="px-4 py-3 text-gray-600">{{ user.email }}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium {{ 'bg-green-100 text-green-700' if user.role=='farmer' else 'bg-blue-100 text-blue-700' if user.role=='buyer' else 'bg-red-100 text-red-700' }}">{{ user.role.title() }}</span></td>
+                    <td class="px-4 py-3 text-gray-500">{{ user.city or '-' }}</td>
+                    <td class="px-4 py-3">{{ '✅' if user.is_verified else '❌' }}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs {{ 'bg-green-100 text-green-700' if user.is_active else 'bg-red-100 text-red-600' }}">{{ 'Active' if user.is_active else 'Suspended' }}</span></td>
+                    <td class="px-4 py-3">
+                        {% if user.role != 'admin' %}
+                        <form method="POST" action="{{ url_for('admin.toggle_user', user_id=user.id) }}">
+                            <button class="text-xs {{ 'text-red-500' if user.is_active else 'text-green-600' }} hover:underline">{{ 'Suspend' if user.is_active else 'Activate' }}</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

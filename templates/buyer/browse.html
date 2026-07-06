@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Browse Crops - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">🛒 Browse Fresh Crops</h1>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6">
+        <form method="GET" class="flex flex-wrap gap-3 items-end">
+            <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Category</label>
+                <select name="category" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {{ 'selected' if request.args.get('category')==cat.id|string }}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">City</label>
+                <input type="text" name="city" value="{{ request.args.get('city','') }}" placeholder="Search city"
+                    class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Min ₹</label>
+                <input type="number" name="min_price" value="{{ request.args.get('min_price','') }}" placeholder="0"
+                    class="w-20 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Max ₹</label>
+                <input type="number" name="max_price" value="{{ request.args.get('max_price','') }}" placeholder="999"
+                    class="w-20 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+            </div>
+            <button type="submit" class="gradient-green text-white px-5 py-2 rounded-lg text-sm font-medium hover:opacity-90">🔍 Filter</button>
+            <a href="{{ url_for('buyer.browse') }}" class="text-gray-500 text-sm py-2 hover:underline">Clear</a>
+        </form>
+    </div>
+
+    <p class="text-gray-500 text-sm mb-4">{{ crops|length }} crops found</p>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {% for crop in crops %}
+        <div class="bg-white rounded-xl overflow-hidden card-hover shadow-sm border border-gray-100">
+            <a href="{{ url_for('buyer.crop_detail', crop_id=crop.id) }}">
+                <div class="h-44 bg-green-50 flex items-center justify-center overflow-hidden">
+                    {% if crop.image and crop.image != 'default_crop.png' %}
+                    <img src="{{ url_for('static', filename='uploads/crops/' + crop.image) }}" class="w-full h-full object-cover">
+                    {% else %}<span class="text-5xl">🌿</span>{% endif %}
+                </div>
+                <div class="p-4">
+                    <h3 class="font-semibold text-gray-800 mb-1">{{ crop.name }}</h3>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="text-green-600 font-bold text-lg">₹{{ crop.price_per_kg }}/{{ crop.unit }}</span>
+                        {% if crop.mandi_rate %}
+                            {% if crop.price_per_kg < crop.mandi_rate %}
+                            <span class="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full">↓ ₹{{ "%.0f"|format(crop.mandi_rate - crop.price_per_kg) }} below mandi</span>
+                            {% else %}
+                            <span class="bg-orange-100 text-orange-700 text-xs px-2 py-0.5 rounded-full">Mandi: ₹{{ crop.mandi_rate }}</span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    <p class="text-gray-400 text-xs">📍 {{ crop.city }}, {{ crop.state }}</p>
+                    <p class="text-gray-400 text-xs">by {{ crop.farmer.name }} ⭐ {{ crop.farmer.avg_rating() }}</p>
+                </div>
+            </a>
+            {% if current_user.is_authenticated and current_user.role == 'buyer' %}
+            <div class="px-4 pb-4 flex gap-2">
+                <form method="POST" action="{{ url_for('buyer.add_to_cart', crop_id=crop.id) }}" class="flex gap-2 flex-1">
+                    <input type="number" name="quantity" value="1" min="0.5" step="0.5" max="{{ crop.quantity_available }}"
+                        class="w-14 border border-gray-300 rounded-lg px-2 py-1.5 text-sm">
+                    <button type="submit" class="flex-1 gradient-green text-white py-1.5 rounded-lg text-sm font-medium hover:opacity-90">Cart</button>
+                </form>
+                <a href="{{ url_for('buyer.negotiate', crop_id=crop.id) }}"
+                   class="border border-blue-400 text-blue-600 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-50">💬</a>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="col-span-4 text-center py-16 text-gray-400"><div class="text-5xl mb-4">🔍</div><p>No crops found.</p></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

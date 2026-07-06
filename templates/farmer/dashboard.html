@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}Farmer Dashboard - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="flex justify-between items-center mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">👨‍🌾 Farmer Dashboard</h1>
+            <p class="text-gray-500">Welcome back, {{ current_user.name }}!</p>
+        </div>
+        <a href="{{ url_for('farmer.add_crop') }}" class="gradient-green text-white px-6 py-2 rounded-xl font-semibold hover:opacity-90">+ Add Crop</a>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+            <div class="text-3xl mb-2">🌾</div>
+            <div class="text-2xl font-bold">{{ crops|length }}</div>
+            <div class="text-gray-500 text-sm">Listings</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+            <div class="text-3xl mb-2">📦</div>
+            <div class="text-2xl font-bold text-orange-500">{{ pending_orders }}</div>
+            <div class="text-gray-500 text-sm">Pending Orders</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+            <div class="text-3xl mb-2">💬</div>
+            <div class="text-2xl font-bold text-blue-500">{{ pending_negotiations }}</div>
+            <div class="text-gray-500 text-sm">Negotiations</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+            <div class="text-3xl mb-2">💰</div>
+            <div class="text-2xl font-bold text-green-600">₹{{ "%.0f"|format(total_earnings) }}</div>
+            <div class="text-gray-500 text-sm">Earnings</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+            <div class="text-3xl mb-2">⭐</div>
+            <div class="text-2xl font-bold text-yellow-500">{{ current_user.avg_rating() }}</div>
+            <div class="text-gray-500 text-sm">Avg Rating</div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- My Crops + Recent Orders (2 cols) -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- My Crops -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="font-bold text-gray-800">My Crops</h2>
+                    <a href="{{ url_for('farmer.my_crops') }}" class="text-green-600 text-sm hover:underline">View All →</a>
+                </div>
+                {% for crop in crops[:4] %}
+                <div class="flex items-center justify-between py-3 border-b last:border-0">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center text-xl">🌿</div>
+                        <div>
+                            <div class="font-medium text-gray-800">{{ crop.name }}</div>
+                            <div class="text-sm text-gray-500">₹{{ crop.price_per_kg }}/{{ crop.unit }} · {{ crop.quantity_available }} left</div>
+                        </div>
+                    </div>
+                    <span class="px-2 py-1 rounded-full text-xs {{ 'bg-green-100 text-green-700' if crop.is_active else 'bg-gray-100 text-gray-500' }}">
+                        {{ 'Active' if crop.is_active else 'Inactive' }}
+                    </span>
+                </div>
+                {% else %}
+                <div class="text-center py-6 text-gray-400 text-sm">No crops yet. <a href="{{ url_for('farmer.add_crop') }}" class="text-green-600 hover:underline">Add first crop →</a></div>
+                {% endfor %}
+            </div>
+
+            <!-- Recent Orders -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="font-bold text-gray-800">Recent Orders</h2>
+                    <a href="{{ url_for('farmer.orders') }}" class="text-green-600 text-sm hover:underline">View All →</a>
+                </div>
+                {% for order in orders %}
+                <div class="flex items-center justify-between py-3 border-b last:border-0">
+                    <div>
+                        <div class="font-medium text-gray-800">Order #{{ order.id }}</div>
+                        <div class="text-sm text-gray-500">{{ order.buyer.name }} · ₹{{ order.total_amount }}</div>
+                    </div>
+                    <span class="px-2 py-1 rounded-full text-xs font-medium
+                        {{ 'bg-yellow-100 text-yellow-700' if order.status=='pending' else
+                           'bg-blue-100 text-blue-700' if order.status=='confirmed' else
+                           'bg-purple-100 text-purple-700' if order.status=='dispatched' else
+                           'bg-green-100 text-green-700' if order.status=='delivered' else
+                           'bg-red-100 text-red-700' }}">{{ order.status.title() }}</span>
+                </div>
+                {% else %}
+                <div class="text-center py-6 text-gray-400 text-sm">No orders yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Right sidebar: Weather + Quick Links -->
+        <div class="space-y-4">
+            <!-- Weather Widget -->
+            {% if weather %}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                <h2 class="font-bold text-gray-800 mb-3">🌦️ Weather - {{ weather.city }}</h2>
+                <div class="text-center py-3">
+                    <div class="text-6xl mb-2">{{ weather.emoji }}</div>
+                    <div class="text-4xl font-bold text-gray-800">{{ weather.temp }}°C</div>
+                    <div class="text-gray-500 mt-1">{{ weather.condition }}</div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 mt-3">
+                    <div class="bg-blue-50 rounded-lg p-2 text-center">
+                        <div class="text-xs text-gray-500">Humidity</div>
+                        <div class="font-bold text-blue-600">{{ weather.humidity }}%</div>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-2 text-center">
+                        <div class="text-xs text-gray-500">Wind</div>
+                        <div class="font-bold text-green-600">{{ weather.wind }} km/h</div>
+                    </div>
+                </div>
+                {% if weather.condition in ['Rainy', 'Thunderstorm', 'Rain Showers'] %}
+                <div class="mt-3 bg-yellow-50 border border-yellow-200 rounded-lg p-2 text-xs text-yellow-700">
+                    ⚠️ Rain expected - protect your crops and plan delivery accordingly!
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                <h2 class="font-bold text-gray-800 mb-2">🌦️ Weather</h2>
+                <p class="text-gray-400 text-sm">Update your city in profile to see weather.</p>
+            </div>
+            {% endif %}
+
+            <!-- Quick Links -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                <h2 class="font-bold text-gray-800 mb-3">Quick Actions</h2>
+                <div class="space-y-2">
+                    <a href="{{ url_for('farmer.add_crop') }}" class="flex items-center gap-3 p-2 rounded-lg hover:bg-green-50 transition">
+                        <span class="text-xl">🌾</span><span class="text-sm font-medium text-gray-700">Add New Crop</span>
+                    </a>
+                    <a href="{{ url_for('farmer.negotiations') }}" class="flex items-center gap-3 p-2 rounded-lg hover:bg-blue-50 transition">
+                        <span class="text-xl">💬</span><span class="text-sm font-medium text-gray-700">View Negotiations
+                        {% if pending_negotiations > 0 %}<span class="ml-1 bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full">{{ pending_negotiations }}</span>{% endif %}
+                        </span>
+                    </a>
+                    <a href="{{ url_for('farmer.orders') }}" class="flex items-center gap-3 p-2 rounded-lg hover:bg-orange-50 transition">
+                        <span class="text-xl">📦</span><span class="text-sm font-medium text-gray-700">Manage Orders</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}{{ crop.name }} - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-8">
+    <a href="{{ url_for('buyer.browse') }}" class="text-gray-500 hover:text-gray-700 text-sm mb-4 block">← Back to Browse</a>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <div class="bg-green-50 rounded-2xl overflow-hidden h-80 flex items-center justify-center">
+            {% if crop.image and crop.image != 'default_crop.png' %}
+            <img src="{{ url_for('static', filename='uploads/crops/' + crop.image) }}" class="w-full h-full object-cover">
+            {% else %}<span class="text-8xl">🌿</span>{% endif %}
+        </div>
+        <div>
+            <div class="text-sm text-green-600 font-medium mb-1">{{ crop.category.name }}</div>
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ crop.name }}</h1>
+            <div class="flex items-center gap-3 mb-4">
+                <span class="text-3xl font-bold text-green-600">₹{{ crop.price_per_kg }}/{{ crop.unit }}</span>
+                {% if mandi %}
+                <div class="bg-gray-50 border rounded-lg px-3 py-1 text-sm">
+                    <span class="text-gray-500">Mandi: </span>
+                    <span class="font-semibold">₹{{ mandi.rate_per_kg }}/kg</span>
+                    {% if crop.price_per_kg < mandi.rate_per_kg %}
+                    <span class="text-green-600 font-medium ml-1">↓ Save ₹{{ "%.1f"|format(mandi.rate_per_kg - crop.price_per_kg) }}</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% if crop.description %}<p class="text-gray-600 mb-4">{{ crop.description }}</p>{% endif %}
+            <div class="grid grid-cols-2 gap-3 mb-5 text-sm">
+                <div class="bg-gray-50 rounded-lg p-3">
+                    <div class="text-gray-500">Available</div>
+                    <div class="font-semibold">{{ crop.quantity_available }} {{ crop.unit }}</div>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-3">
+                    <div class="text-gray-500">Location</div>
+                    <div class="font-semibold">{{ crop.city }}, {{ crop.state }}</div>
+                </div>
+            </div>
+            <div class="border rounded-xl p-4 mb-5 flex items-center gap-3">
+                <div class="w-12 h-12 rounded-full gradient-green flex items-center justify-center text-white font-bold text-lg">{{ farmer.name[0].upper() }}</div>
+                <div>
+                    <div class="font-semibold">{{ farmer.name }}</div>
+                    <div class="text-sm text-gray-500">📍 {{ farmer.city }} · ⭐ {{ farmer.avg_rating() }}</div>
+                </div>
+            </div>
+            {% if current_user.is_authenticated and current_user.role == 'buyer' %}
+            <div class="flex gap-3">
+                <form method="POST" action="{{ url_for('buyer.add_to_cart', crop_id=crop.id) }}" class="flex gap-2 flex-1">
+                    <input type="number" name="quantity" value="1" min="0.5" step="0.5" max="{{ crop.quantity_available }}"
+                        class="w-20 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    <button type="submit" class="flex-1 gradient-green text-white py-3 rounded-xl font-bold hover:opacity-90">🛒 Add to Cart</button>
+                </form>
+                <a href="{{ url_for('buyer.negotiate', crop_id=crop.id) }}"
+                   class="border-2 border-blue-500 text-blue-600 px-5 py-3 rounded-xl font-bold hover:bg-blue-50">💬 Negotiate</a>
+            </div>
+            {% elif not current_user.is_authenticated %}
+            <a href="{{ url_for('auth.login') }}" class="block text-center gradient-green text-white py-3 rounded-xl font-bold hover:opacity-90">Login to Buy</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 📊 Mandi Rate Chart (7 days) -->
+    {% if history_labels %}
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-8">
+        <h2 class="text-lg font-bold text-gray-800 mb-4">📊 Mandi Rate - Last 7 Days</h2>
+        <canvas id="mandiChart" height="100"></canvas>
+    </div>
+    {% endif %}
+
+    <!-- Reviews -->
+    {% if reviews %}
+    <div>
+        <h2 class="text-xl font-bold text-gray-800 mb-4">Customer Reviews</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for review in reviews %}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                <div class="flex items-center gap-2 mb-2">
+                    {% for i in range(review.rating) %}<span class="text-yellow-400">★</span>{% endfor %}
+                    {% for i in range(5-review.rating) %}<span class="text-gray-200">★</span>{% endfor %}
+                    <span class="text-gray-500 text-sm ml-1">by {{ review.buyer.name }}</span>
+                </div>
+                {% if review.comment %}<p class="text-gray-600 text-sm">{{ review.comment }}</p>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if history_labels %}
+<script>
+const ctx = document.getElementById('mandiChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: {{ history_labels | tojson }},
+        datasets: [{
+            label: 'Mandi Rate (₹/kg)',
+            data: {{ history_data | tojson }},
+            borderColor: '#16a34a',
+            backgroundColor: 'rgba(22,163,74,0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#16a34a',
+            pointRadius: 5,
+        },
+        {
+            label: 'Farmer Price (₹/kg)',
+            data: Array({{ history_labels|length }}).fill({{ crop.price_per_kg }}),
+            borderColor: '#f97316',
+            borderWidth: 2,
+            borderDash: [5,5],
+            pointRadius: 0,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'top' },
+            tooltip: { callbacks: { label: ctx => `₹${ctx.parsed.y}/kg` } }
+        },
+        scales: {
+            y: { beginAtZero: false, ticks: { callback: val => '₹' + val } }
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

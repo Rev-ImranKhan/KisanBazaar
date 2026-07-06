@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Negotiate Price - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-8">
+    <div class="flex items-center gap-3 mb-6">
+        <a href="{{ url_for('buyer.crop_detail', crop_id=crop.id) }}" class="text-gray-500 hover:text-gray-700">← Back</a>
+        <h1 class="text-2xl font-bold text-gray-800">💬 Negotiate Price</h1>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <div class="bg-green-50 rounded-xl p-4 mb-6 flex justify-between items-center">
+            <div>
+                <div class="font-bold text-gray-800">{{ crop.name }}</div>
+                <div class="text-gray-500 text-sm">by {{ crop.farmer.name }} · {{ crop.city }}</div>
+            </div>
+            <div class="text-right">
+                <div class="text-green-600 font-bold text-xl">₹{{ crop.price_per_kg }}/{{ crop.unit }}</div>
+                <div class="text-gray-400 text-xs">Listed Price</div>
+            </div>
+        </div>
+        <form method="POST">
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Your Offer Price (₹) *</label>
+                    <input type="number" name="buyer_price" required step="0.5" min="1"
+                        placeholder="e.g. {{ (crop.price_per_kg * 0.9)|round(0)|int }}"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    <p class="text-xs text-gray-400 mt-1">Suggested: ₹{{ (crop.price_per_kg * 0.85)|round(0)|int }} - ₹{{ (crop.price_per_kg * 0.95)|round(0)|int }}</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Quantity ({{ crop.unit }}) *</label>
+                    <input type="number" name="quantity" required step="0.5" min="0.5" max="{{ crop.quantity_available }}"
+                        placeholder="e.g. 10"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    <p class="text-xs text-gray-400 mt-1">Available: {{ crop.quantity_available }} {{ crop.unit }}</p>
+                </div>
+            </div>
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Message to Farmer (optional)</label>
+                <textarea name="message" rows="3" placeholder="e.g. I want to buy in bulk, please consider my offer..."
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"></textarea>
+            </div>
+            <button type="submit" class="w-full gradient-green text-white py-3 rounded-xl font-bold text-lg hover:opacity-90">
+                Send Negotiation Request 💬
+            </button>
+        </form>
+        <p class="text-xs text-gray-400 text-center mt-3">Farmer will receive email and respond with Accept / Counter / Reject</p>
+    </div>
+</div>
+{% endblock %}

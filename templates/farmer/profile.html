@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}My Profile - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">👤 My Profile</h1>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+
+        <!-- Profile Pic -->
+        <div class="flex items-center gap-5 mb-8 pb-6 border-b">
+            <div class="w-20 h-20 rounded-full overflow-hidden bg-green-100 flex items-center justify-center flex-shrink-0">
+                {% if current_user.profile_pic and current_user.profile_pic != 'default.png' %}
+                <img src="{{ url_for('static', filename='uploads/profiles/' + current_user.profile_pic) }}" class="w-full h-full object-cover">
+                {% else %}
+                <span class="text-3xl font-bold text-green-600">{{ current_user.name[0].upper() }}</span>
+                {% endif %}
+            </div>
+            <div>
+                <div class="font-bold text-gray-800 text-xl">{{ current_user.name }}</div>
+                <div class="text-gray-500 text-sm">{{ current_user.email }}</div>
+                <div class="text-green-600 text-sm font-medium mt-1">👨‍🌾 Farmer</div>
+            </div>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data">
+            <!-- Profile Picture -->
+            <div class="mb-5">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Profile Picture</label>
+                <input type="file" name="profile_pic" accept="image/*"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+                <p class="text-xs text-gray-400 mt-1">Max 5MB · JPG, PNG, WEBP</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                    <input type="text" name="name" value="{{ current_user.name }}"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                    <input type="tel" name="phone" value="{{ current_user.phone or '' }}"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Email (cannot change)</label>
+                <input type="email" value="{{ current_user.email }}" disabled
+                    class="w-full border border-gray-200 rounded-lg px-3 py-2 bg-gray-50 text-gray-400 cursor-not-allowed">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">City</label>
+                    <input type="text" name="city" value="{{ current_user.city or '' }}" placeholder="Your city"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">State</label>
+                    <select name="state" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                        <option value="">Select State</option>
+                        {% for state in states %}
+                        <option value="{{ state }}" {{ 'selected' if state == current_user.state }}>{{ state }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Farm Address</label>
+                <textarea name="address" rows="3" placeholder="Your farm address"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">{{ current_user.address or '' }}</textarea>
+            </div>
+
+            <button type="submit" class="w-full gradient-green text-white py-3 rounded-xl font-bold hover:opacity-90">
+                Save Profile ✓
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Register - KisanBazaar{% endblock %}
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100 py-12 px-4">
+<div class="max-w-lg mx-auto bg-white rounded-2xl shadow-xl p-8">
+    <div class="text-center mb-8">
+        <div class="text-5xl mb-3">🌾</div>
+        <h1 class="text-2xl font-bold text-gray-800">Join KisanBazaar</h1>
+    </div>
+    <form method="POST">
+        <div class="grid grid-cols-2 gap-3 mb-6">
+            <label class="cursor-pointer">
+                <input type="radio" name="role" value="buyer" class="hidden peer" checked>
+                <div class="border-2 rounded-xl p-3 text-center peer-checked:border-green-500 peer-checked:bg-green-50 transition">
+                    <div class="text-2xl">🛒</div><div class="font-medium text-sm mt-1">Buyer</div>
+                </div>
+            </label>
+            <label class="cursor-pointer">
+                <input type="radio" name="role" value="farmer" class="hidden peer">
+                <div class="border-2 rounded-xl p-3 text-center peer-checked:border-green-500 peer-checked:bg-green-50 transition">
+                    <div class="text-2xl">👨‍🌾</div><div class="font-medium text-sm mt-1">Farmer</div>
+                </div>
+            </label>
+        </div>
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                <input type="text" name="name" required placeholder="Ramesh Kumar"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                <input type="tel" name="phone" placeholder="9876543210"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+            </div>
+        </div>
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+            <input type="email" name="email" required
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+        </div>
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">City</label>
+                <input type="text" name="city" placeholder="Pune"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">State</label>
+                <input type="text" name="state" placeholder="Maharashtra"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Password *</label>
+                <input type="password" name="password" required
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Confirm Password *</label>
+                <input type="password" name="confirm_password" required
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+            </div>
+        </div>
+        <button type="submit" class="w-full gradient-green text-white py-3 rounded-xl font-bold text-lg hover:opacity-90">Create Account →</button>
+    </form>
+    <p class="text-center text-gray-500 mt-4 text-sm">Already have an account? <a href="{{ url_for('auth.login') }}" class="text-green-600 font-medium hover:underline">Login here</a></p>
+</div>
+</div>
+{% endblock %}

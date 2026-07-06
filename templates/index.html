@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}KisanBazaar - Fresh From Farm to You 🌾{% endblock %}
+{% block content %}
+<section class="gradient-hero text-white py-20">
+    <div class="max-w-7xl mx-auto px-4 text-center">
+        <h1 class="text-5xl font-bold mb-4">Fresh From Farm to You 🌾</h1>
+        <p class="text-green-200 text-xl mb-8">Buy directly from farmers. Negotiate prices. Fair deals for everyone.</p>
+        <div class="flex flex-wrap justify-center gap-4">
+            <a href="{{ url_for('buyer.browse') }}" class="bg-white text-green-700 px-8 py-3 rounded-xl font-bold text-lg hover:bg-green-50 transition">🛒 Browse Crops</a>
+            <a href="{{ url_for('auth.register') }}" class="border-2 border-white text-white px-8 py-3 rounded-xl font-bold text-lg hover:bg-green-800 transition">🌱 Sell as Farmer</a>
+        </div>
+    </div>
+</section>
+
+<section class="bg-white shadow-sm py-8">
+    <div class="max-w-7xl mx-auto px-4 grid grid-cols-4 gap-4 text-center">
+        <div><div class="text-3xl font-bold text-green-600">0% Middlemen</div><div class="text-gray-500 text-sm mt-1">Direct farmer to buyer</div></div>
+        <div><div class="text-3xl font-bold text-green-600">💬 Negotiate</div><div class="text-gray-500 text-sm mt-1">Chat & fix fair price</div></div>
+        <div><div class="text-3xl font-bold text-green-600">📊 Live Rates</div><div class="text-gray-500 text-sm mt-1">Compare mandi rates</div></div>
+        <div><div class="text-3xl font-bold text-green-600">🚛 Transport</div><div class="text-gray-500 text-sm mt-1">Book delivery easily</div></div>
+    </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 py-12">
+    <h2 class="text-2xl font-bold text-gray-800 mb-6">Browse by Category</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4">
+        {% for cat in categories %}
+        <a href="{{ url_for('buyer.browse', category=cat.id) }}"
+           class="bg-white rounded-xl p-4 text-center card-hover shadow-sm border border-gray-100 hover:border-green-300">
+            <div class="text-3xl mb-2">
+                {% if cat.name == 'Vegetables' %}🥦{% elif cat.name == 'Fruits' %}🍎{% elif cat.name == 'Grains' %}🌾{% elif cat.name == 'Pulses' %}🫘{% elif cat.name == 'Spices' %}🌶️{% elif cat.name == 'Dairy' %}🥛{% else %}🌿{% endif %}
+            </div>
+            <div class="text-sm font-medium text-gray-700">{{ cat.name }}</div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 pb-12">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Latest Listings</h2>
+        <a href="{{ url_for('buyer.browse') }}" class="text-green-600 hover:underline font-medium">View All →</a>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {% for crop in recent_crops %}
+        <a href="{{ url_for('buyer.crop_detail', crop_id=crop.id) }}"
+           class="bg-white rounded-xl overflow-hidden card-hover shadow-sm border border-gray-100">
+            <div class="h-44 bg-green-50 flex items-center justify-center overflow-hidden">
+                {% if crop.image and crop.image != 'default_crop.png' %}
+                <img src="{{ url_for('static', filename='uploads/crops/' + crop.image) }}" class="w-full h-full object-cover">
+                {% else %}<span class="text-6xl">🌿</span>{% endif %}
+            </div>
+            <div class="p-4">
+                <h3 class="font-semibold text-gray-800">{{ crop.name }}</h3>
+                <p class="text-green-600 font-bold text-lg">₹{{ crop.price_per_kg }}/{{ crop.unit }}</p>
+                <p class="text-gray-500 text-sm">📍 {{ crop.city }}, {{ crop.state }}</p>
+                <p class="text-gray-400 text-xs mt-1">by {{ crop.farmer.name }} ⭐ {{ crop.farmer.avg_rating() }}</p>
+            </div>
+        </a>
+        {% else %}
+        <div class="col-span-4 text-center py-12 text-gray-400">
+            <div class="text-5xl mb-4">🌱</div>
+            <a href="{{ url_for('auth.register') }}" class="text-green-600 hover:underline">Register as Farmer →</a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

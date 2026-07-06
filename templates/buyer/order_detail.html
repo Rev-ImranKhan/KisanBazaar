@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% block title %}Order #{{ order.id }} - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 py-8">
+    <div class="flex items-center gap-3 mb-6">
+        <a href="{{ url_for('buyer.my_orders') }}" class="text-gray-500 hover:text-gray-700">← My Orders</a>
+        <h1 class="text-2xl font-bold text-gray-800">Order #{{ order.id }}</h1>
+    </div>
+
+    <!-- Order Tracking -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-5">
+        <h2 class="font-bold text-gray-800 mb-5">Order Tracking</h2>
+        {% set steps = ['pending','confirmed','dispatched','delivered'] %}
+        {% set current_idx = steps.index(order.status) if order.status in steps else 0 %}
+        <div class="flex items-center justify-between">
+            {% for step in steps %}
+            {% set idx = loop.index0 %}
+            <div class="flex flex-col items-center flex-1">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm mb-2
+                    {{ 'gradient-green text-white' if idx <= current_idx else 'bg-gray-100 text-gray-400' }}">
+                    {% if idx < current_idx %}✓{% else %}{{ idx+1 }}{% endif %}
+                </div>
+                <span class="text-xs text-center {{ 'text-green-600 font-medium' if idx <= current_idx else 'text-gray-400' }}">{{ step.title() }}</span>
+            </div>
+            {% if not loop.last %}
+            <div class="flex-1 h-1 {{ 'bg-green-500' if idx < current_idx else 'bg-gray-200' }} mx-1 mb-6"></div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Items -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-5">
+        <h2 class="font-bold text-gray-800 mb-4">Items Ordered</h2>
+        {% for item in order.items %}
+        <div class="flex justify-between py-3 border-b last:border-0">
+            <div>
+                <div class="font-medium">{{ item.crop.name }}</div>
+                <div class="text-sm text-gray-500">{{ item.quantity }} × ₹{{ item.price_at_purchase }}</div>
+            </div>
+            <div class="font-bold">₹{{ "%.2f"|format(item.quantity * item.price_at_purchase) }}</div>
+        </div>
+        {% endfor %}
+        <div class="flex justify-between font-bold text-lg pt-3">
+            <span>Total</span><span class="text-green-600">₹{{ order.total_amount }}</span>
+        </div>
+    </div>
+
+    <!-- Delivery Info -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-5">
+        <h2 class="font-bold text-gray-800 mb-2">Delivery & Farmer</h2>
+        <p class="text-gray-600 text-sm">📍 {{ order.delivery_address }}</p>
+        <p class="text-gray-500 text-sm mt-2">Farmer: <strong>{{ order.farmer.name }}</strong> · {{ order.farmer.city }}</p>
+        {% if order.farmer.phone %}
+        <p class="text-gray-500 text-sm mt-1">📞 <a href="tel:{{ order.farmer.phone }}" class="text-green-600 hover:underline font-medium">{{ order.farmer.phone }}</a></p>
+        {% endif %}
+    </div>
+
+    <!-- Delivery Request Status -->
+    {% if order.delivery_request_status %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-5">
+        <h2 class="font-bold text-gray-800 mb-3">🚜 Farmer Delivery Request</h2>
+        {% if order.delivery_request_status == 'requested' %}
+        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 flex items-center gap-3">
+            <span class="text-2xl">⏳</span>
+            <div>
+                <div class="font-medium text-yellow-800">Request Pending</div>
+                <div class="text-sm text-yellow-700">Waiting for farmer to respond to delivery request</div>
+            </div>
+        </div>
+        {% elif order.delivery_request_status == 'accepted' %}
+        <div class="bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
+            <span class="text-2xl">✅</span>
+            <div>
+                <div class="font-medium text-green-800">Delivery Accepted!</div>
+                <div class="text-sm text-green-700">Farmer has accepted delivery - will be delivered soon!</div>
+            </div>
+        </div>
+        {% elif order.delivery_request_status == 'rejected' %}
+        <div class="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-3">
+            <span class="text-2xl">❌</span>
+            <div>
+                <div class="font-medium text-red-800">Delivery Rejected</div>
+                <div class="text-sm text-red-700">Farmer cannot deliver - please arrange your own transport</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Mark as Received Button -->
+    {% if order.status == 'dispatched' and order.transport %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-5">
+        <h2 class="font-bold text-gray-800 mb-2">📦 Delivery Confirmation?</h2>
+        <p class="text-gray-500 text-sm mb-3">Please confirm if you have received your order:</p>
+        <form method="POST" action="{{ url_for('buyer.mark_received', order_id=order.id) }}">
+            <button type="submit"
+                onclick="return confirm('Confirm that the goods have been received?')"
+                class="gradient-green text-white px-6 py-2 rounded-xl font-semibold hover:opacity-90">
+                ✅ Mark as Received
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Transport Booking (buyer side) -->
+    {% if order.status in ['confirmed','dispatched','delivered'] and not order.delivery_request_status and order.delivery_address != 'Self Pickup' %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-5">
+        <h2 class="font-bold text-gray-800 mb-2">🚛 Transport</h2>
+        {% if order.transport %}
+        <div class="bg-green-50 rounded-lg p-4">
+            <div class="font-medium text-green-800">Transport Booked ✅</div>
+            <div class="text-sm text-gray-600 mt-1">{{ order.transport.transport_type.replace('_',' ').title() }} · {{ order.transport.pickup_city }} → {{ order.transport.delivery_city }}</div>
+            <div class="text-sm text-gray-600">Distance: {{ order.transport.distance_km }} km · Cost: ₹{{ order.transport.estimated_cost }}</div>
+            <div class="text-sm text-gray-600">Transporter: {{ order.transport.transporter_name }} · 📞 {{ order.transport.transporter_phone }}</div>
+        </div>
+        {% else %}
+        <p class="text-gray-500 text-sm mb-3">Arrange your own transport:</p>
+        <a href="{{ url_for('buyer.book_transport', order_id=order.id) }}"
+           class="inline-block gradient-green text-white px-5 py-2 rounded-xl font-semibold hover:opacity-90 text-sm">
+            🚛 Book Transport
+        </a>
+        {% endif %}
+    </div>
+    {% elif order.delivery_request_status == 'rejected' %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-5">
+        <h2 class="font-bold text-gray-800 mb-2">🚛 Transport</h2>
+        <p class="text-gray-500 text-sm mb-3">Farmer rejected delivery - please book your own transport:</p>
+        {% if order.transport %}
+        <div class="bg-green-50 rounded-lg p-4">
+            <div class="font-medium text-green-800">Transport Booked ✅</div>
+            <div class="text-sm text-gray-600 mt-1">{{ order.transport.transporter_name }} · 📞 {{ order.transport.transporter_phone }}</div>
+        </div>
+        {% else %}
+        <a href="{{ url_for('buyer.book_transport', order_id=order.id) }}"
+           class="inline-block gradient-green text-white px-5 py-2 rounded-xl font-semibold hover:opacity-90 text-sm">
+            🚛 Book Transport
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Review -->
+    {% if order.status == 'delivered' %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <h2 class="font-bold text-gray-800 mb-4">⭐ Rate Your Experience</h2>
+        {% if existing_review %}
+        <div class="bg-green-50 rounded-lg p-4">
+            <div class="flex items-center gap-1 mb-2">
+                {% for i in range(existing_review.rating) %}<span class="text-yellow-400 text-xl">★</span>{% endfor %}
+                {% for i in range(5-existing_review.rating) %}<span class="text-gray-300 text-xl">★</span>{% endfor %}
+            </div>
+            <p class="text-gray-600">{{ existing_review.comment or 'No comment.' }}</p>
+        </div>
+        {% else %}
+        <form method="POST" action="{{ url_for('buyer.submit_review', order_id=order.id) }}">
+            <div class="mb-4">
+                <div class="flex gap-2">
+                    {% for i in range(1,6) %}
+                    <label class="cursor-pointer">
+                        <input type="radio" name="rating" value="{{ i }}" class="hidden peer" {{ 'checked' if i==5 }}>
+                        <span class="text-3xl peer-checked:text-yellow-400 text-gray-300 hover:text-yellow-300 transition">★</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <textarea name="comment" rows="3" placeholder="Share your experience..."
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 mb-4"></textarea>
+            <button type="submit" class="gradient-green text-white px-6 py-2 rounded-xl font-semibold hover:opacity-90">Submit Review ⭐</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

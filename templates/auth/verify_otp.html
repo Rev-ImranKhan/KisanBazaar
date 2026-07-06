@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Verify OTP - KisanBazaar{% endblock %}
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100 py-16 px-4">
+<div class="max-w-md mx-auto bg-white rounded-2xl shadow-xl p-8">
+    <div class="text-center mb-8">
+        <div class="text-5xl mb-3">📧</div>
+        <h1 class="text-2xl font-bold text-gray-800">Check Your Email!</h1>
+        <p class="text-gray-500 mt-2">OTP sent to <strong class="text-green-600">{{ email }}</strong></p>
+    </div>
+    <form method="POST">
+        <input type="text" name="otp" required maxlength="6" placeholder="• • • • • •"
+            class="w-full border-2 border-gray-300 rounded-xl px-4 py-4 text-center text-2xl font-bold tracking-widest focus:outline-none focus:border-green-500 mb-2">
+        <p class="text-xs text-gray-400 text-center mb-6">Valid for 10 minutes</p>
+        <button type="submit" class="w-full gradient-green text-white py-3 rounded-xl font-bold text-lg hover:opacity-90">Verify OTP ✓</button>
+    </form>
+    <p class="text-center text-gray-500 mt-4 text-sm">
+        Didn't receive? <a href="{{ url_for('auth.resend_otp') }}" class="text-green-600 font-medium hover:underline">Resend OTP</a>
+    </p>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}My Negotiations - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">💬 My Negotiations</h1>
+    <div class="space-y-4">
+        {% for neg in negotiations %}
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+            <div class="flex justify-between items-start mb-3">
+                <div>
+                    <h3 class="font-semibold text-gray-800">{{ neg.crop.name }}</h3>
+                    <p class="text-gray-500 text-sm">Farmer: {{ neg.farmer.name }} · Qty: {{ neg.quantity }} {{ neg.crop.unit }}</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-medium
+                    {{ 'bg-yellow-100 text-yellow-700' if neg.status=='pending' else
+                       'bg-blue-100 text-blue-700' if neg.status=='countered' else
+                       'bg-green-100 text-green-700' if neg.status=='accepted' else
+                       'bg-red-100 text-red-700' }}">{{ neg.status.title() }}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 mb-4 text-center text-sm">
+                <div class="bg-gray-50 rounded-lg p-2">
+                    <div class="text-gray-400 text-xs">Listed Price</div>
+                    <div class="font-bold">₹{{ neg.crop.price_per_kg }}</div>
+                </div>
+                <div class="bg-orange-50 rounded-lg p-2">
+                    <div class="text-gray-400 text-xs">Your Offer</div>
+                    <div class="font-bold text-orange-600">₹{{ neg.buyer_price }}</div>
+                </div>
+                <div class="bg-blue-50 rounded-lg p-2">
+                    <div class="text-gray-400 text-xs">{{ 'Final' if neg.final_price else 'Counter' }}</div>
+                    <div class="font-bold text-blue-600">
+                        {% if neg.final_price %}₹{{ neg.final_price }}
+                        {% elif neg.counter_price %}₹{{ neg.counter_price }}
+                        {% else %}-{% endif %}
+                    </div>
+                </div>
+            </div>
+            {% if neg.status == 'countered' %}
+            <div class="flex gap-2">
+                <form method="POST" action="{{ url_for('buyer.respond_negotiation', neg_id=neg.id) }}" class="flex-1">
+                    <input type="hidden" name="action" value="accept_counter">
+                    <button class="w-full bg-green-500 text-white py-2 rounded-lg text-sm font-medium hover:bg-green-600">✓ Accept Counter ₹{{ neg.counter_price }}</button>
+                </form>
+                <form method="POST" action="{{ url_for('buyer.respond_negotiation', neg_id=neg.id) }}">
+                    <input type="hidden" name="action" value="reject">
+                    <button class="bg-red-100 text-red-600 px-4 py-2 rounded-lg text-sm font-medium">✗ Reject</button>
+                </form>
+            </div>
+            {% elif neg.status == 'accepted' %}
+            <form method="POST" action="{{ url_for('buyer.add_negotiated_to_cart', neg_id=neg.id) }}">
+                <button type="submit" class="w-full gradient-green text-white py-2 rounded-lg text-sm font-medium hover:opacity-90">
+                    🛒 Add to Cart at ₹{{ neg.final_price }}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="text-center py-16 text-gray-400">
+            <div class="text-5xl mb-4">💬</div>
+            <p>No negotiations yet.</p>
+            <a href="{{ url_for('buyer.browse') }}" class="text-green-600 hover:underline text-sm">Browse crops to negotiate →</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Buyer Dashboard - KisanBazaar{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="flex justify-between items-center mb-8">
+        <div><h1 class="text-2xl font-bold text-gray-800">🛒 Buyer Dashboard</h1><p class="text-gray-500">Welcome, {{ current_user.name }}!</p></div>
+        <a href="{{ url_for('buyer.browse') }}" class="gradient-green text-white px-6 py-2 rounded-xl font-semibold hover:opacity-90">Browse Crops</a>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+            <div class="text-3xl mb-2">📦</div><div class="text-2xl font-bold">{{ orders|length }}</div><div class="text-gray-500 text-sm">Orders</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+            <div class="text-3xl mb-2">🛒</div><div class="text-2xl font-bold text-green-600">{{ cart_count }}</div><div class="text-gray-500 text-sm">Cart Items</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+            <div class="text-3xl mb-2">💬</div><div class="text-2xl font-bold text-blue-500">{{ pending_negotiations }}</div><div class="text-gray-500 text-sm">Pending Negotiations</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+            <div class="text-3xl mb-2">💰</div><div class="text-2xl font-bold text-green-600">₹{{ "%.0f"|format(total_spent) }}</div><div class="text-gray-500 text-sm">Total Spent</div>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-bold text-gray-800">Recent Orders</h2>
+                <a href="{{ url_for('buyer.my_orders') }}" class="text-green-600 text-sm hover:underline">View All →</a>
+            </div>
+            {% for order in orders %}
+            <a href="{{ url_for('buyer.order_detail', order_id=order.id) }}" class="flex items-center justify-between py-3 border-b last:border-0 hover:bg-gray-50 rounded px-2">
+                <div>
+                    <div class="font-medium text-gray-800">Order #{{ order.id }}</div>
+                    <div class="text-gray-500 text-sm">{{ order.created_at.strftime('%d %b') }} · ₹{{ order.total_amount }}</div>
+                </div>
+                <span class="px-2 py-1 rounded-full text-xs font-medium
+                    {{ 'bg-yellow-100 text-yellow-700' if order.status=='pending' else
+                       'bg-blue-100 text-blue-700' if order.status=='confirmed' else
+                       'bg-purple-100 text-purple-700' if order.status=='dispatched' else
+                       'bg-green-100 text-green-700' if order.status=='delivered' else
+                       'bg-red-100 text-red-700' }}">{{ order.status.title() }}</span>
+            </a>
+            {% else %}
+            <div class="text-center py-8 text-gray-400 text-sm">No orders. <a href="{{ url_for('buyer.browse') }}" class="text-green-600 hover:underline">Shop now →</a></div>
+            {% endfor %}
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <h2 class="font-bold text-gray-800 mb-4">Quick Actions</h2>
+            <div class="space-y-2">
+                <a href="{{ url_for('buyer.browse') }}" class="flex items-center gap-3 p-3 rounded-lg hover:bg-green-50 border border-gray-100">
+                    <span class="text-2xl">🛒</span><div><div class="font-medium text-sm">Browse Crops</div><div class="text-xs text-gray-500">Find fresh crops from farmers</div></div>
+                </a>
+                <a href="{{ url_for('buyer.my_negotiations') }}" class="flex items-center gap-3 p-3 rounded-lg hover:bg-blue-50 border border-gray-100">
+                    <span class="text-2xl">💬</span><div><div class="font-medium text-sm">My Negotiations</div><div class="text-xs text-gray-500">Track price negotiations</div></div>
+                </a>
+                <a href="{{ url_for('buyer.cart') }}" class="flex items-center gap-3 p-3 rounded-lg hover:bg-orange-50 border border-gray-100">
+                    <span class="text-2xl">🧺</span><div><div class="font-medium text-sm">My Cart</div><div class="text-xs text-gray-500">{{ cart_count }} items waiting</div></div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

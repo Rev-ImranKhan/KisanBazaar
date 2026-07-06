@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}KisanBazaar 🌾{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .gradient-green { background: linear-gradient(135deg, #16a34a, #15803d); }
+        .gradient-hero  { background: linear-gradient(135deg, #14532d, #166534, #15803d); }
+        .card-hover { transition: transform 0.2s, box-shadow 0.2s; }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.15); }
+        .flash-success { background:#dcfce7; border-left:4px solid #16a34a; color:#15803d; }
+        .flash-danger  { background:#fee2e2; border-left:4px solid #dc2626; color:#991b1b; }
+        .flash-warning { background:#fef9c3; border-left:4px solid #ca8a04; color:#854d0e; }
+        .flash-info    { background:#dbeafe; border-left:4px solid #2563eb; color:#1d4ed8; }
+        #chatbot-window { transition: all 0.3s ease; }
+        .chat-msg-user { background:#dcfce7; border-radius:12px 12px 2px 12px; }
+        .chat-msg-bot  { background:#f3f4f6; border-radius:12px 12px 12px 2px; }
+        #chat-messages { scrollbar-width: thin; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+<nav class="gradient-green shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+            <a href="{{ url_for('main.index') }}" class="flex items-center gap-2 text-white font-bold text-xl">
+                <span class="text-2xl">🌾</span> KisanBazaar
+            </a>
+            <div class="hidden md:flex items-center gap-6">
+                <a href="{{ url_for('buyer.browse') }}" class="text-green-100 hover:text-white transition">Browse Crops</a>
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('main.dashboard') }}" class="text-green-100 hover:text-white transition">Dashboard</a>
+                    {% if current_user.role == 'buyer' %}
+                    <a href="{{ url_for('buyer.cart') }}" class="text-green-100 hover:text-white transition">
+                        <i class="fas fa-shopping-cart"></i> Cart
+                    </a>
+                    <a href="{{ url_for('buyer.my_orders') }}" class="text-green-100 hover:text-white transition">My Orders</a>
+                    {% endif %}
+                    <div class="relative group">
+                        <button class="flex items-center gap-2 text-white font-medium">
+                            <div class="w-8 h-8 rounded-full bg-green-700 flex items-center justify-center text-sm font-bold overflow-hidden">
+                                {% if current_user.profile_pic and current_user.profile_pic != 'default.png' %}
+                                <img src="{{ url_for('static', filename='uploads/profiles/' + current_user.profile_pic) }}" class="w-full h-full object-cover">
+                                {% else %}
+                                {{ current_user.name[0].upper() }}
+                                {% endif %}
+                            </div>
+                            {{ current_user.name.split()[0] }}
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </button>
+                        <div class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl hidden group-hover:block border border-gray-100">
+                            <div class="py-2">
+                                <span class="block px-4 py-2 text-xs text-gray-500 uppercase">{{ current_user.role }}</span>
+                                <a href="{{ url_for('main.dashboard') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-green-50">Dashboard</a>
+                                {% if current_user.role == 'farmer' %}
+                                <a href="{{ url_for('farmer.profile') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-green-50">My Profile</a>
+                                {% elif current_user.role == 'buyer' %}
+                                <a href="{{ url_for('buyer.profile') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-green-50">My Profile</a>
+                                {% endif %}
+                                <hr class="my-1">
+                                <a href="{{ url_for('auth.logout') }}" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Logout</a>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="text-green-100 hover:text-white transition">Login</a>
+                    <a href="{{ url_for('auth.register') }}" class="bg-white text-green-700 px-4 py-2 rounded-lg font-semibold hover:bg-green-50 transition">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="max-w-7xl mx-auto w-full px-4 mt-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="flash-{{ category }} p-4 rounded-lg mb-3 flex items-center justify-between">
+                <span>{{ message }}</span>
+                <button onclick="this.parentElement.remove()" class="ml-4 font-bold opacity-60 hover:opacity-100">✕</button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+</div>
+
+<main class="flex-grow">{% block content %}{% endblock %}</main>
+
+<footer class="gradient-green text-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div>
+                <h3 class="text-xl font-bold mb-3">🌾 KisanBazaar</h3>
+                <p class="text-green-200 text-sm">Connecting farmers directly to buyers. No middlemen, fair prices for all.</p>
+            </div>
+            <div>
+                <h4 class="font-semibold mb-3">Quick Links</h4>
+                <ul class="space-y-2 text-green-200 text-sm">
+                    <li><a href="{{ url_for('buyer.browse') }}" class="hover:text-white">Browse Crops</a></li>
+                    <li><a href="{{ url_for('auth.register') }}" class="hover:text-white">Register as Farmer</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-semibold mb-3">Contact</h4>
+                <p class="text-green-200 text-sm">kisanbazaar95@gmail.com</p>
+            </div>
+        </div>
+        <div class="border-t border-green-700 mt-6 pt-4 text-center text-green-300 text-sm">
+            © 2025 KisanBazaar. Made with ❤️ for Indian Farmers.
+        </div>
+    </div>
+</footer>
+
+<!-- 🤖 AI Chatbot Widget -->
+<div class="fixed bottom-6 right-6 z-50">
+    <button id="chat-toggle"
+        class="gradient-green text-white w-14 h-14 rounded-full shadow-xl flex items-center justify-center text-2xl hover:scale-110 transition-transform"
+        onclick="toggleChat()">
+        <span id="chat-icon">🤖</span>
+    </button>
+    <div id="chatbot-window" class="hidden absolute bottom-16 right-0 w-80 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
+        <div class="gradient-green p-4 text-white">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🤖</span>
+                <div>
+                    <div class="font-bold">KisanBot</div>
+                    <div class="text-xs text-green-200">AI Assistant • Online</div>
+                </div>
+            </div>
+        </div>
+        <div id="chat-messages" class="h-64 overflow-y-auto p-4 space-y-3 bg-gray-50">
+            <div class="chat-msg-bot p-3 text-sm text-gray-700 max-w-xs">
+                Namaste! 🌾 Main KisanBot hoon. Crop prices, best deals, ya farming ke baare mein kuch bhi poochho!
+            </div>
+        </div>
+        <div class="p-3 border-t bg-white flex gap-2">
+            <input type="text" id="chat-input" placeholder="Kuch poochho..."
+                class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                onkeypress="if(event.key==='Enter') sendMessage()">
+            <button onclick="sendMessage()"
+                class="gradient-green text-white px-3 py-2 rounded-lg text-sm font-medium hover:opacity-90">
+                Send
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleChat() {
+    const win = document.getElementById('chatbot-window');
+    const icon = document.getElementById('chat-icon');
+    win.classList.toggle('hidden');
+    icon.textContent = win.classList.contains('hidden') ? '🤖' : '✕';
+}
+
+async function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const msg = input.value.trim();
+    if (!msg) return;
+    const messages = document.getElementById('chat-messages');
+    messages.innerHTML += `<div class="chat-msg-user p-3 text-sm text-gray-700 max-w-xs ml-auto">${msg}</div>`;
+    input.value = '';
+    messages.scrollTop = messages.scrollHeight;
+    messages.innerHTML += `<div id="typing" class="chat-msg-bot p-3 text-sm text-gray-400 max-w-xs">Typing...</div>`;
+    messages.scrollTop = messages.scrollHeight;
+    try {
+        const resp = await fetch('/buyer/chatbot', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({message: msg})
+        });
+        const data = await resp.json();
+        document.getElementById('typing').remove();
+        messages.innerHTML += `<div class="chat-msg-bot p-3 text-sm text-gray-700 max-w-xs">${data.response}</div>`;
+    } catch(e) {
+        document.getElementById('typing').remove();
+        messages.innerHTML += `<div class="chat-msg-bot p-3 text-sm text-red-400 max-w-xs">Sorry, error! Try again.</div>`;
+    }
+    messages.scrollTop = messages.scrollHeight;
+}
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>
