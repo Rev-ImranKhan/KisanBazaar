@@ -1,6 +1,9 @@
 # 🌾 KisanBazaar — Direct Farmer-to-Buyer Marketplace
 
 > An AI-enhanced marketplace eliminating middlemen, connecting farmers directly with buyers for fair pricing.
+>
+> **🔗 Live Demo:** 	https://kisanbazaar-rgnx.onrender.com  
+**📂 GitHub:**  (https://github.com/Rev-ImranKhan/KisanBazaar)
 
 ## 🎯 Overview
 
