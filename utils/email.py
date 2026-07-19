@@ -1,13 +1,37 @@
 import random
 import string
+import requests
 from datetime import datetime, timedelta
-from flask_mail import Message
-from extensions import mail, db
+from flask import current_app
+from extensions import db
 from models.user import OTPToken
 
 
 def generate_otp():
     return ''.join(random.choices(string.digits, k=6))
+
+
+def _send_via_brevo(to_email, to_name, subject, html_body=None, text_body=None):
+    """Send email via Brevo HTTP API (works on Render free tier, unlike raw SMTP)."""
+    payload = {
+        "sender": {"name": "KisanBazaar", "email": current_app.config['MAIL_SENDER_EMAIL']},
+        "to": [{"email": to_email, "name": to_name}],
+        "subject": subject,
+    }
+    payload["htmlContent"] = html_body if html_body else f"<p>{text_body}</p>"
+
+    resp = requests.post(
+        "https://api.brevo.com/v3/smtp/email",
+        headers={
+            "accept": "application/json",
+            "api-key": current_app.config['BREVO_API_KEY'],
+            "content-type": "application/json",
+        },
+        json=payload,
+        timeout=10,
+    )
+    resp.raise_for_status()
+    return True
 
 
 def send_otp_email(user, purpose):
@@ -59,8 +83,7 @@ def send_otp_email(user, purpose):
 </body>
 </html>"""
 
-    msg = Message(subject=subject, recipients=[user.email], html=html_body)
-    mail.send(msg)
+    _send_via_brevo(user.email, user.name, subject, html_body=html_body)
     return True
 
 
@@ -81,17 +104,14 @@ def send_order_email(order, event):
     farmer = User.query.get(order.farmer_id)
 
     if event == 'placed':
-        msg = Message(subject=f'New Order #{order.id} - KisanBazaar', recipients=[farmer.email],
-            body=f"Hello {farmer.name},\n\nNew order from {buyer.name}!\nOrder ID: #{order.id}\nAmount: Rs.{order.total_amount}\n\n- KisanBazaar")
-        mail.send(msg)
+        _send_via_brevo(farmer.email, farmer.name, f'New Order #{order.id} - KisanBazaar',
+            text_body=f"Hello {farmer.name},\n\nNew order from {buyer.name}!\nOrder ID: #{order.id}\nAmount: Rs.{order.total_amount}\n\n- KisanBazaar")
     elif event == 'confirmed':
-        msg = Message(subject=f'Order #{order.id} Confirmed - KisanBazaar', recipients=[buyer.email],
-            body=f"Hello {buyer.name},\n\nYour order #{order.id} confirmed by {farmer.name}!\nAmount: Rs.{order.total_amount}\n\n- KisanBazaar")
-        mail.send(msg)
+        _send_via_brevo(buyer.email, buyer.name, f'Order #{order.id} Confirmed - KisanBazaar',
+            text_body=f"Hello {buyer.name},\n\nYour order #{order.id} confirmed by {farmer.name}!\nAmount: Rs.{order.total_amount}\n\n- KisanBazaar")
     elif event == 'dispatched':
-        msg = Message(subject=f'Order #{order.id} Dispatched - KisanBazaar', recipients=[buyer.email],
-            body=f"Hello {buyer.name},\n\nYour order #{order.id} has been dispatched!\n\n- KisanBazaar")
-        mail.send(msg)
+        _send_via_brevo(buyer.email, buyer.name, f'Order #{order.id} Dispatched - KisanBazaar',
+            text_body=f"Hello {buyer.name},\n\nYour order #{order.id} has been dispatched!\n\n- KisanBazaar")
 
 
 def send_negotiation_email(negotiation, event):
@@ -100,14 +120,11 @@ def send_negotiation_email(negotiation, event):
     farmer = User.query.get(negotiation.farmer_id)
 
     if event == 'new_request':
-        msg = Message(subject=f'New Price Negotiation - KisanBazaar', recipients=[farmer.email],
-            body=f"Hello {farmer.name},\n\n{buyer.name} wants to negotiate price for {negotiation.crop.name}!\nOffered Price: Rs.{negotiation.buyer_price}/unit\nQuantity: {negotiation.quantity}\n\nLogin to accept or counter.\n\n- KisanBazaar")
-        mail.send(msg)
+        _send_via_brevo(farmer.email, farmer.name, 'New Price Negotiation - KisanBazaar',
+            text_body=f"Hello {farmer.name},\n\n{buyer.name} wants to negotiate price for {negotiation.crop.name}!\nOffered Price: Rs.{negotiation.buyer_price}/unit\nQuantity: {negotiation.quantity}\n\nLogin to accept or counter.\n\n- KisanBazaar")
     elif event == 'countered':
-        msg = Message(subject=f'Counter Offer Received - KisanBazaar', recipients=[buyer.email],
-            body=f"Hello {buyer.name},\n\nFarmer {farmer.name} has counter offered Rs.{negotiation.counter_price}/unit for {negotiation.crop.name}.\n\nLogin to accept or reject.\n\n- KisanBazaar")
-        mail.send(msg)
+        _send_via_brevo(buyer.email, buyer.name, 'Counter Offer Received - KisanBazaar',
+            text_body=f"Hello {buyer.name},\n\nFarmer {farmer.name} has counter offered Rs.{negotiation.counter_price}/unit for {negotiation.crop.name}.\n\nLogin to accept or reject.\n\n- KisanBazaar")
     elif event == 'accepted':
-        msg = Message(subject=f'Negotiation Accepted! - KisanBazaar', recipients=[buyer.email],
-            body=f"Hello {buyer.name},\n\nYour negotiation for {negotiation.crop.name} has been accepted!\nFinal Price: Rs.{negotiation.final_price}/unit\n\nYou can now place the order.\n\n- KisanBazaar")
-        mail.send(msg)
+        _send_via_brevo(buyer.email, buyer.name, 'Negotiation Accepted! - KisanBazaar',
+            text_body=f"Hello {buyer.name},\n\nYour negotiation for {negotiation.crop.name} has been accepted!\nFinal Price: Rs.{negotiation.final_price}/unit\n\nYou can now place the order.\n\n- KisanBazaar")

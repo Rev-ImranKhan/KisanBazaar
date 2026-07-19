@@ -17,6 +17,9 @@ class Config:
 
     GROQ_API_KEY = os.environ.get('GROQ_API_KEY')
 
+    BREVO_API_KEY = os.environ.get('BREVO_API_KEY')
+    MAIL_SENDER_EMAIL = os.environ.get('MAIL_SENDER_EMAIL')
+
     UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), 'static', 'uploads', 'crops')
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}

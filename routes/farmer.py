@@ -315,30 +315,22 @@ def respond_delivery_request(order_id, action):
         order.delivery_request_status = 'accepted'
         db.session.commit()
         try:
-            from flask_mail import Message
-            from extensions import mail
-            msg = Message(
-                subject=f'Delivery Accepted - Order #{order.id} - KisanBazaar',
-                recipients=[buyer.email],
-                body=f"Hello {buyer.name},\n\nFarmer has accepted your delivery request for Order #{order.id}!\n\nDelivery Address: {order.delivery_address}\n\n- KisanBazaar Team"
-            )
-            mail.send(msg)
-        except: pass
+            from utils.email import _send_via_brevo
+            _send_via_brevo(buyer.email, buyer.name, f'Delivery Accepted - Order #{order.id} - KisanBazaar',
+                text_body=f"Hello {buyer.name},\n\nFarmer has accepted your delivery request for Order #{order.id}!\n\nDelivery Address: {order.delivery_address}\n\n- KisanBazaar Team")
+        except Exception as e:
+            print("Email error:", e)
         flash('Delivery request accepted! ✅', 'success')
 
     elif action == 'reject':
         order.delivery_request_status = 'rejected'
         db.session.commit()
         try:
-            from flask_mail import Message
-            from extensions import mail
-            msg = Message(
-                subject=f'Delivery Rejected - Order #{order.id} - KisanBazaar',
-                recipients=[buyer.email],
-                body=f"Hello {buyer.name},\n\nFarmer cannot deliver Order #{order.id}. Please arrange your own transport.\n\n- KisanBazaar Team"
-            )
-            mail.send(msg)
-        except: pass
+            from utils.email import _send_via_brevo
+            _send_via_brevo(buyer.email, buyer.name, f'Delivery Rejected - Order #{order.id} - KisanBazaar',
+                text_body=f"Hello {buyer.name},\n\nFarmer cannot deliver Order #{order.id}. Please arrange your own transport.\n\n- KisanBazaar Team")
+        except Exception as e:
+            print("Email error:", e)
         flash('Delivery request rejected. ❌', 'info')
 
     return redirect(url_for('farmer.orders'))

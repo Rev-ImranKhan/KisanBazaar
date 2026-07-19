@@ -359,16 +359,12 @@ def mark_received(order_id):
         order.status = 'delivered'
         db.session.commit()
         try:
-            from flask_mail import Message
-            from extensions import mail
+            from utils.email import _send_via_brevo
             farmer = User.query.get(order.farmer_id)
-            msg = Message(
-                subject=f'Order #{order.id} Delivered - KisanBazaar',
-                recipients=[farmer.email],
-                body=f"Hello {farmer.name},\n\nBuyer confirmed Order #{order.id} delivered!\n\nAmount: Rs.{order.total_amount}\n\n- KisanBazaar Team"
-            )
-            mail.send(msg)
-        except: pass
+            _send_via_brevo(farmer.email, farmer.name, f'Order #{order.id} Delivered - KisanBazaar',
+                text_body=f"Hello {farmer.name},\n\nBuyer confirmed Order #{order.id} delivered!\n\nAmount: Rs.{order.total_amount}\n\n- KisanBazaar Team")
+        except Exception as e:
+            print("Email error:", e)
         flash('Order received confirmed! ✅', 'success')
     return redirect(url_for('buyer.order_detail', order_id=order_id))
 
