@@ -43,8 +43,8 @@ def register():
             session['verify_user_id'] = user.id
             flash('OTP sent to your email.', 'info')
             return redirect(url_for('auth.verify_otp_page'))
-        except:
-            flash('Could not send OTP. Check email config.', 'danger')
+        except Exception as e:
+            flash(f'Could not send OTP: {str(e)}', 'danger')
     return render_template('auth/register.html')
 
 
@@ -81,8 +81,8 @@ def resend_otp():
         try:
             send_otp_email(user, 'register')
             flash('New OTP sent.', 'info')
-        except:
-            flash('Could not send OTP.', 'danger')
+        except Exception as e:
+            flash(f'Could not send OTP: {str(e)}', 'danger')
     return redirect(url_for('auth.verify_otp_page'))
 
 
@@ -100,8 +100,8 @@ def login():
         if not user.is_verified:
             session['verify_user_id'] = user.id
             try: send_otp_email(user, 'register')
-            except: pass
-            flash('Please verify your email first.', 'warning')
+            except Exception as e:
+                print("OTP error at login:", str(e))
             return redirect(url_for('auth.verify_otp_page'))
         if not user.is_active:
             flash('Account suspended. Contact admin.', 'danger')
@@ -123,8 +123,8 @@ def forgot_password():
                 session['reset_user_id'] = user.id
                 flash('OTP sent to your email.', 'info')
                 return redirect(url_for('auth.reset_password'))
-            except:
-                flash('Could not send OTP.', 'danger')
+            except Exception as e:
+                flash(f'Could not send OTP: {str(e)}', 'danger')
         else:
             flash('No account found with this email.', 'danger')
     return render_template('auth/forgot_password.html')
